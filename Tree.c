@@ -17,13 +17,12 @@ int main() {
     // LinkRight(tnt2, tnt4);
 
     ReadPrefixFromFile(&tree, "out.txt");
-
     //FindWay(&tree, "Kalinich");
-    //StartGame(&tree);
+    StartGame(&tree);
     //DiffWays(&tree, "Varya", "Sanya");
 
-    //PrefixOutFile(tree.root, "out.txt");
-    //TreeGDToNewFile(tree.root);
+    PrefixOutFile(tree.root, "out.txt");
+    TreeGDToNewFile(tree.root);
     DestroyTree(&tree);
     return 0; 
 }

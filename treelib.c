@@ -14,9 +14,9 @@
 // FIXME: если не найден объект сказать об этом DONE
 // TODO: сделать прогу, где можно ввести через argv ввести 2 имени и сравнить их пути DONE
 
-// +- TODO: если указатель не меняю, то его надо делать const
+// +- TODO: если указатель не меняю, то его надо делать const DONE
 
-// FIXME: fix bugs (по коду)
+// FIXME: fix bugs (по коду) DONE
 
 // - TODO: verificator
 
@@ -74,7 +74,7 @@ void SplitStrings(char** data, char* onegin, int size_onegin)
 }
 
 
-TreeNode_t *CreateNode(char *value) {
+TreeNode_t *CreateNode(const char *value) {
     TreeNode_t *nodep = calloc(1, sizeof(TreeNode_t));
     if (nodep == NULL) {
         fprintf(stderr, "Can't create node\n");
@@ -118,6 +118,7 @@ static void DestroyNode(TreeNode_t *node) {
     if (node == NULL) return;
     DestroyNode(node->left);
     DestroyNode(node->right);
+    //printf("<%p>\n<%p>\n", node->value, node);
     free(node->value);
     free(node);
 }
@@ -184,7 +185,7 @@ static void GraphicInfoDump(TreeNode_t *node, FILE* out_file, uint32_t depth, ui
     fprintf(out_file, "\t{rank = same; %d; a%d}\n", number, depth);
 }
 
-void NodeGraphicDump(TreeNode_t *node, char *file_name) {
+void NodeGraphicDump(TreeNode_t *node, const char *file_name) {
     FILE* out_file = fopen(file_name, "w");
     if (out_file == NULL)
     {
@@ -271,47 +272,18 @@ void TreeGDToNewFile(TreeNode_t *node) {
 
 void SetDOTFileName(char *file_name, time_t now) {
     
-    // FIXME: use snprintf
-    strcpy(file_name, ctime(&now)); // use localtime
-    for (int i = 8; file_name[i] != '\0'; i++) {
-        if (file_name[i] == ' ' || file_name[i] == ':') {
-            file_name[i - 8] = '_';
-        }
-        else {
-            file_name[i - 8] = file_name[i];
-        }
-        if (file_name[i] == '\n') {
-            file_name[i - 8] = '.';
-            file_name[i - 7] = 'd';
-            file_name[i - 6] = 'o';
-            file_name[i - 5] = 't';
-            file_name[i - 4] = '\0';
-        }
-    }
+    // FIXME: use snprintf DONE
+    struct tm *cur_t = localtime(&now);
+    snprintf(file_name, FILE_MAX_LEN , "%d.%d.%d_%d.%d.%d.dot", cur_t->tm_hour, cur_t->tm_min, cur_t->tm_sec, cur_t->tm_mday, cur_t->tm_mon + 1, cur_t->tm_year + 1900);
+    
 }
 
-char *SystemCallArg(char *dot_file, char *svg_file) {
-    // TODO: snprintf
-    int32_t size_d = strlen(dot_file);
-    int32_t size_s = strlen(svg_file);
-    int32_t size_arg = size_d + size_s + 15;
-    char *arg = calloc(size_arg, sizeof(char));
+char *SystemCallArg(const char *dot_file, const char *svg_file) {
+    // TODO: snprintf DONE
+    int32_t size_arg = strlen(dot_file) + strlen(svg_file) + FILE_MAX_LEN;
 
-    char buf_str[11] = "dot -Tsvg ";
-    for (int i = 0; i < 10; i++) {
-        arg[i] = buf_str[i];
-    }
-    for (int i = 10; i < 10 + size_d; i++) {
-        arg[i] = dot_file[i - 10];
-    }
-    arg[10 + size_d] = ' ';
-    char buf_str2[4] = "-o ";
-    for (int i = 11 + size_d; i < 11 + 3 + size_d; i++) {
-        arg[i] = buf_str2[i - 11 - size_d];
-    }
-    for (int i = 11 + 3 + size_d; i < 11 + 3 + size_d + size_s; i++) {
-        arg[i] = svg_file[i - 11 - 3 - size_d];
-    }
+    char *arg = calloc(size_arg, sizeof(char));
+    snprintf(arg, size_arg, "dot -Tsvg %s -o %s", dot_file, svg_file);
 
     return arg;
 }
@@ -329,7 +301,7 @@ static void PrefixPrintFile(const TreeNode_t *node, FILE *out_file) {
     fprintf(out_file, ") ");
 }
 
-void PrefixOutFile(const TreeNode_t *node, char *output_file) {
+void PrefixOutFile(const TreeNode_t *node, const char *output_file) {
     if (node == NULL) {
         return;
     }
@@ -343,26 +315,19 @@ void PrefixOutFile(const TreeNode_t *node, char *output_file) {
 }
 
 static TreeNode_t *ReadPrefixMakeTree(char **data, uint32_t *index) {
-    
-    if (data[*index][0] == ' ') {
-        uint32_t succesfull_readed = sscanf(data[*index], "%" MAX_SP_SIZE "s", data[*index]);
-        if (succesfull_readed != 1) {
-            fprintf(stderr, "Can't read spliting elem\n");
-            return NULL;
-        }
-    }
-    if (strcmp(data[*index], ")") == 0) {
+    char *buff_p = data[*index];
+    while (buff_p[0] == ' ') buff_p++;
+    if (strcmp(buff_p, ")") == 0) {
         return NULL;
     }
-    if (strcmp(data[*index], "(") == 0) {
+    if (strcmp(buff_p, "(") == 0) {
         (*index)++;
         uint32_t size_di = strlen(data[*index]);
-        if (data[*index][size_di - 1] == ' ' || data[*index][0] == ' ') {
-            uint32_t succesfull_readed = sscanf(data[*index], "%" MAX_SP_SIZE "s", data[*index]);
-            size_di = strlen(data[*index]);
-            if (succesfull_readed != 1) {
-                fprintf(stderr, "Can't read value for node\n");
-                return NULL;
+        while (data[*index][size_di - 1] == ' ') {
+            data[*index][size_di - 1] = '\0';
+            size_di--;
+            if (size_di == 0) {
+                fprintf(stderr, "Empty node value\n");
             }
         }
 
@@ -374,58 +339,57 @@ static TreeNode_t *ReadPrefixMakeTree(char **data, uint32_t *index) {
         data[*index][strlen(data[*index]) - 1] = '\0';
         TreeNode_t *node = CreateNode(data[*index] + 1);
         (*index)++;
+        buff_p = data[*index];
+        while (buff_p[0] == ' ') buff_p++;
 
-        if (data[*index][0] == ' ') {
-            uint32_t succesfull_readed = sscanf(data[*index], "%" MAX_SP_SIZE "s", data[*index]);
-            if (succesfull_readed != 1) {
-                fprintf(stderr, "Can't read spliting elem\n");
-                return NULL;
-            }
-        }
-
-        if (strcmp(data[*index], ")") == 0) {
+        if (strcmp(buff_p, ")") == 0) {
             return node;
         }
         
         TreeNode_t *l_node = ReadPrefixMakeTree(data, index);
-        
         if (l_node == NULL) {
-             return NULL;
+            fprintf(stderr, "Got (, but didn't get l_node\n");
+            DestroyNode(node);
+            return NULL;
         }
         LinkLeft(node, l_node);
         
         (*index)++;
-        if (data[*index][0] == ' ') {
-            uint32_t succesfull_readed = sscanf(data[*index], "%" MAX_SP_SIZE "s", data[*index]);
-            if (succesfull_readed != 1) {
-                fprintf(stderr, "Can't read spliting elem\n");
-                return NULL;
-            }
-        }
-        if (strcmp(data[*index], ")") == 0) {
+        buff_p = data[*index];
+        while (buff_p[0] == ' ') buff_p++;
+        if (strcmp(buff_p, ")") == 0) {
             return node;
         }
-        if (strcmp(data[*index], "(") == 0) {
+        if (strcmp(buff_p, "(") == 0) {
             TreeNode_t *r_node = ReadPrefixMakeTree(data, index);
             if (r_node == NULL) {
+                fprintf(stderr, "Got (, but didn't get r_node\n");
+                DestroyNode(node);
                 return NULL;
             }
             LinkRight(node, r_node);
             (*index)++;
-            if (strcmp(data[*index], ")") == 0) {
+            buff_p = data[*index];
+            while (buff_p[0] == ' ') buff_p++;
+            if (strcmp(buff_p, ")") == 0) {
                 return node;
             }
+            else {
+                DestroyNode(node);
+                fprintf(stderr, "Succesfully readed elem with left and right, but than got '(' (maybe three child node)\n");
+                return NULL;
+            }
         }
+        DestroyNode(node);
     }
-    fprintf(stderr, "File with tree is wrong\n");
+    fprintf(stderr, "File with tree is wrong, expected ( or ), got <%c>\n", data[*index][0]);
     return NULL;
 }
 
- void ReadPrefixFromFile(Tree *tree, char *output_file) {
+ void ReadPrefixFromFile(Tree *tree, const char *output_file) {
     ReadReturn RR = ReadFromFile(output_file);
-    // FIXME: check return
+    // FIXME: check return DONE
     int words_amount = CountStringsAndSetEnds(RR.p, RR.size);
-    printf("%d\n", words_amount);
     if (words_amount == -1) {
         fprintf(stderr, "Can't count strings (file is wrong)\n");
         free(RR.p);
@@ -439,7 +403,6 @@ static TreeNode_t *ReadPrefixMakeTree(char **data, uint32_t *index) {
     SplitStrings(data, RR.p, RR.size);
     uint32_t index = 0;
     TreeNode_t *node = ReadPrefixMakeTree(data, &index);
-    printf("[%p]\n", node);
     if (node == NULL) {
         free(data);
         free(RR.p);
@@ -447,8 +410,6 @@ static TreeNode_t *ReadPrefixMakeTree(char **data, uint32_t *index) {
     }
     free(data);
     free(RR.p);
-    //printf("--OKEY--, %p\n", node);
-    //free(node);
     
     SetRoot(tree, node);
     //return tree;
@@ -470,7 +431,7 @@ static void InfixPrintFile(const TreeNode_t *node, FILE *out_file) {
     fprintf(out_file, ") ");
 }
 
-void InfixOutFile(const TreeNode_t *node, char *output_file) {
+void InfixOutFile(const TreeNode_t *node, const char *output_file) {
     FILE *out_file = fopen(output_file, "w");
     if (out_file == NULL) {
         fprintf(stderr, "Can't open file <%s> for prefix output\n", output_file);
@@ -494,7 +455,7 @@ static void PostfixPrintFile(const TreeNode_t *node, FILE *out_file) {
     fprintf(out_file, ") ");
 }
 
-void PostfixOutFile(const TreeNode_t *node, char *output_file) {
+void PostfixOutFile(const TreeNode_t *node, const char *output_file) {
     FILE *out_file = fopen(output_file, "w");
     if (out_file == NULL) {
         fprintf(stderr, "Can't open file <%s> for prefix output\n", output_file);
@@ -518,11 +479,11 @@ void BlanckedScanf(FILE *fp, char *buff) {
     ungetc(c, fp);
 }
 
-static uint32_t PositiveAnswer(char *ans) {
+static uint32_t PositiveAnswer(const char *ans) {
     return strcmp(ans, "y") == 0 || strcmp(ans, "yes") == 0 || strcmp(ans, "true") == 0 || strcmp(ans, "True") == 0 || strcmp(ans, "д") == 0 || strcmp(ans, "да") == 0;
 }
 
-static uint32_t NegativeAnswer(char *ans) {
+static uint32_t NegativeAnswer(const char *ans) {
     return strcmp(ans, "n") == 0 || strcmp(ans, "no") == 0 || strcmp(ans, "false") == 0 || strcmp(ans, "False") == 0 || strcmp(ans, "н") == 0 || strcmp(ans, "нет") == 0;
 }
 
@@ -595,7 +556,8 @@ static void AkinatorGame (TreeNode_t *node, TreeNode_t *parent, int last_answer)
                 TreeNode_t *diff_node = CreateNode(ans);
                 
                 TreeNode_t *old_leave = NULL;
-                printf("Difference you wrote is simply right for %s? ", node->value);
+                if (KALINICHENKO_MODE == 0) printf("Difference you wrote is simply right for %s? ", node->value);
+                else printf("Всё, что вы говорите, просто неверно для %s? ", node->value);
                 if (last_answer == POSITIVE) {
                     old_leave = UnlinckLeft(parent);
                     LinkLeft(parent, diff_node);

@@ -5,10 +5,13 @@
 #include <stdio.h>
 #include <time.h>
 
+#define KALINICHENKO_MODE 1
 
 #define FILE_NAME_LENGTH 26
-#define MAX_VAL_SIZE 10000
-#define MAX_SP_SIZE "9999"
+#define MAX_VAL_SIZE 1000
+#define MAX_SP_SIZE "999"
+
+#define FILE_MAX_LEN 100
 
 #define MAX_ANS_LEN 6
 
@@ -44,26 +47,26 @@ typedef struct{
     TreeNode_t *root;
 }Tree;
 
-TreeNode_t *CreateNode(char *value);
+TreeNode_t *CreateNode(const char *value);
 void SetRoot(Tree *tree, TreeNode_t *node);
 void DumpNode(TreeNode_t *node);
 void DestroyTree(Tree *tree);
 void LinkLeft(TreeNode_t *node, TreeNode_t *l_node);
 void LinkRight(TreeNode_t *node, TreeNode_t *r_node);
-void NodeGraphicDump(TreeNode_t *node, char *file_name);
+void NodeGraphicDump(TreeNode_t *node, const char *file_name);
 void GetSubTreeDepth(TreeNode_t *node, int32_t depth, int32_t* max_depth);
 void TreeGDToNewFile(TreeNode_t *node);
 void SetDOTFileName(char *file_name, time_t now);
-char *SystemCallArg(char *dot_file, char *svg_file);
-void PrefixOutFile(const TreeNode_t *node, char *output_file);
-void InfixOutFile(const TreeNode_t *node, char *output_file);
-void PostfixOutFile(const TreeNode_t *node, char *output_file);
-void ReadPrefixFromFile(Tree *tree, char *output_file);
+char *SystemCallArg(const char *dot_file, const char *svg_file);
+void PrefixOutFile(const TreeNode_t *node, const char *output_file);
+void InfixOutFile(const TreeNode_t *node, const char *output_file);
+void PostfixOutFile(const TreeNode_t *node, const char *output_file);
+void ReadPrefixFromFile(Tree *tree, const char *output_file);
 void BlanckedScanf(FILE *fp, char *buff);
 TreeNode_t *UnlinckLeft(TreeNode_t *node);
 TreeNode_t *UnlinckRight(TreeNode_t *node);
 void StartGame(Tree *tree);
-void SplitAkinator(char** data, char* str, int size_str);
+void SplitAkinator(char** data, const char* str, int size_str);
 int CountStringsAndSetEnds(char* str, int size);
 void FindWay(Tree *tree, const char *object);
 void DiffWays(Tree *tree, const char *object1, const char *object2);
